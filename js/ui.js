@@ -378,13 +378,10 @@ SB.UI = (function () {
 
     /** Printed AND read aloud from these same lines, so the two never drift. */
     function helpLines() {
-        let auto = false;
-        try { auto = !!window.NarbeScanManager.getSettings().autoScan; } catch (e) { /* no scan manager */ }
         return [
             '*Just Build* adds a surprise piece each time you choose Build. First, pick a project, like a snow globe or a house.',
             '*Custom Build* lets you choose each piece and a buddy. Preview a style by highlighting it. Choose *More* for the next page or *Undo* to go back a step.',
-            auto ? 'The highlight moves by itself. *Enter* chooses. If parked, press Enter to start scanning.'
-                 : '*Tap Space* to move the highlight. Hold Space to go backward. *Enter* chooses. You can also tap any button.',
+            window.NarbeSwitchInput.menuHint() + ' You can also tap any button.',
             '*Pause* opens the menu while you build. *Continue* brings you back to your unfinished creation. Starting another build replaces it when you add the first piece.',
             '*My Creations* keeps your last 100 creations. Choose *Edit* to change a piece or *Replay* for another celebration.'
         ];
@@ -410,7 +407,16 @@ SB.UI = (function () {
             document.removeEventListener('pointerdown', onPress, true);
             SB.Input.setEnabled(true);
         };
-        const onPress = function () { SB.Voice.cancel(); release(); };
+        const onPress = function (event) {
+            // The switch stopping the reading must not also select Read again.
+            if (event.type === 'keydown' && ['Enter', 'NumpadEnter', 'Space'].includes(event.code)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                if (event.repeat) return;
+            }
+            SB.Voice.cancel();
+            release();
+        };
         SB.Input.setEnabled(false);
         const timer = setTimeout(release, Math.ceil(text.length / 13 * 1000) + 800);
         Promise.resolve(ticket.finished).then(function (r) { if (r && r.reason !== 'timeout') release(); });
@@ -471,9 +477,7 @@ SB.UI = (function () {
             {
                 id: 'auto', label: 'Auto Scan', value: () => autoOn() ? 'On — One Switch' : 'Off — Two Switches',
                 action: () => { try { sm().toggleAutoScan(); } catch (e) { /* none */ } },
-                after: () => autoOn()
-                    ? 'Auto scan on. One switch. The highlight moves by itself and Enter chooses.'
-                    : 'Auto scan off. Two switches. Space moves the highlight and Enter chooses.'
+                after: () => window.NarbeSwitchInput.autoHint()
             },
             {
                 id: 'speed', label: 'Scan Speed', value: speedLabel,

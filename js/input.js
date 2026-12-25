@@ -163,7 +163,7 @@ SB.Input = (function () {
                 parked = choice.getState().parked;
                 park = !parked && choice.getState().index < 0 && s.autoScan && s.parking !== 'off';
             } catch (e) { /* no scan manager */ }
-            choice.announce(text + (parked ? ' Parked. Press Enter to start scanning.' : park ? ' Park' : ''), { parkingLabel: park });
+            choice.announce(text + (parked ? ' Parked. Press ' + window.NarbeSwitchInput.label('select') + ' to start scanning.' : park ? ' Park' : ''), { parkingLabel: park });
             return;
         }
         SB.Voice.speak(text);
