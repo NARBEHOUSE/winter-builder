@@ -409,7 +409,8 @@ SB.UI = (function () {
         };
         const onPress = function (event) {
             // The switch stopping the reading must not also select Read again.
-            if (event.type === 'keydown' && ['Enter', 'NumpadEnter', 'Space'].includes(event.code)) {
+            if (event.type === 'keydown') {
+                if (!['Space', 'Enter', 'NumpadEnter'].includes(event.code)) return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 if (event.repeat) return;

@@ -3,13 +3,12 @@
  *
  * Every screen, play included, follows the hub's shared choice-scan contract
  * through NarbeChoiceScanAdapter:
- *   Space, tap       move the highlight forward - on release
- *   Space, hold      scan backwards, repeating at the player's scan speed
- *   Enter, release   choose what is highlighted
- *   Auto Scan        the highlight moves by itself; Enter chooses
+ *   Scan steps forward, or backward on hold when supported.
+ *   Select chooses the highlight. Auto Scan steps forward on its own.
+ *   The Hub runtime maps the assigned switches to Space and Enter here.
  *
  * Pause is always a choice in the play scan, so nobody has to hold a switch.
- * Escape also pauses, and every button works with a mouse or a tap.
+ * Every button works with a mouse or a tap.
  *
  * The shared scan manager filters switch bounce and too-quick repeats before
  * any of this sees a key. When it swallows a press it sends
@@ -223,7 +222,6 @@ SB.Input = (function () {
 
     function onKeyDown(e) {
         if (!enabled || !windowActive || document.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-        if (e.key === 'Escape' && SB.UI.current() === 'play' && !e.repeat) { e.preventDefault(); SB.Game.pause(); return; }
         if (!isSwitchKey(e.code)) return;
         e.preventDefault();
         if (e.repeat) return;
@@ -253,26 +251,6 @@ SB.Input = (function () {
         if (choice) choice.cancelInput();
     }
 
-    // --- game controllers: A is Enter (choose), every other button is Space (next) ------
-
-    let padPrev = {};
-    function pollPads() {
-        let pads = [];
-        try { pads = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { pads = []; }
-        for (const p of pads) {
-            if (!p) continue;
-            const prev = padPrev[p.index] || [];
-            const cur = p.buttons.map(function (b) { return b.pressed; });
-            cur.forEach(function (down, i) {
-                if (!enabled || !windowActive || document.hidden || down === !!prev[i]) return;
-                const code = i === 0 ? 'Enter' : 'Space';
-                if (down) switchDown(code); else switchUp(code);
-            });
-            padPrev[p.index] = cur;
-        }
-        requestAnimationFrame(pollPads);
-    }
-
     // --- lifecycle ---------------------------------------------------------------------
 
     function init() {
@@ -283,10 +261,6 @@ SB.Input = (function () {
         window.addEventListener('blur', function () { windowActive = false; clearAll(); });
         window.addEventListener('focus', function () { windowActive = true; });
         document.addEventListener('visibilitychange', function () { if (document.hidden) clearAll(); });
-        window.addEventListener('gamepaddisconnected', function (e) {
-            clearAll();
-            if (e.gamepad) delete padPrev[e.gamepad.index];
-        });
         if (SM() && SM().subscribe) {
             SM().subscribe(function (next) {
                 if (next.autoScan !== previousAuto && spaceHeld) {
@@ -298,7 +272,6 @@ SB.Input = (function () {
                 syncChoice(false);
             });
         }
-        requestAnimationFrame(pollPads);
     }
 
     /** Suspend all input (used while How to Play is read aloud). */
